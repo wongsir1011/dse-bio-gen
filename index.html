@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DSE Bio Generator | 生物科試題生成器</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="dark-theme">
+    <div id="app">
+        <!-- Header / Navigation -->
+        <header class="glass-nav">
+            <div class="logo">
+                <i class="fas fa-microscope"></i>
+                <span>BioGen <small>DSE</small></span>
+            </div>
+            <div class="nav-actions">
+                <button id="themeToggle" class="btn-icon">
+                    <i class="fas fa-moon theme-icon-dark"></i>
+                    <i class="fas fa-sun theme-icon-light hidden"></i>
+                </button>
+                <button id="langToggle" class="btn-icon">
+                    <span class="lang-text EN">EN</span>
+                    <span class="lang-text TC active">中</span>
+                </button>
+                <button id="settingsBtn" class="btn-icon">
+                    <i class="fas fa-cog"></i>
+                </button>
+            </div>
+        </header>
+
+        <main class="container">
+            <!-- Sidebar / Control Panel -->
+            <aside class="control-panel glass-card">
+                <h2 data-tc="試題設定" data-en="Exam Settings">試題設定</h2>
+                
+                <div class="setting-group">
+                    <label data-tc="試卷類別" data-en="Paper Type">試卷類別</label>
+                    <div class="segmented-control">
+                        <button class="active" data-value="1" data-tc="卷一" data-en="Paper 1">卷一</button>
+                        <button data-value="2" data-tc="卷二" data-en="Paper 2">卷二</button>
+                    </div>
+                </div>
+
+                <div class="setting-group">
+                    <label data-tc="題目類型" data-en="Question Type">題目類型</label>
+                    <select id="questionType">
+                        <option value="mc" data-tc="多項選擇 (MC)" data-en="Multiple Choice (MC)">多項選擇 (MC)</option>
+                        <option value="structured" data-tc="結構題" data-en="Structured Question">結構題</option>
+                        <option value="essay" data-tc="論述題" data-en="Essay Question">論述題</option>
+                    </select>
+                </div>
+
+                <div class="setting-group">
+                    <label data-tc="選取課題" data-en="Select Topics">選取課題</label>
+                    <div id="topicList" class="scroll-area">
+                        <!-- Topics populated by syllabus.js -->
+                        <div class="loading-spinner"></div>
+                    </div>
+                </div>
+
+                <button id="generateBtn" class="btn-primary glow">
+                    <i class="fas fa-wand-magic-sparkles"></i>
+                    <span data-tc="生成題目" data-en="Generate Question">生成題目</span>
+                </button>
+            </aside>
+
+            <!-- Content Area / Question Viewer -->
+            <section class="content-area">
+                <div id="welcomeMessage" class="empty-state">
+                    <i class="fas fa-file-invoice-dollar"></i>
+                    <h3 data-tc="準備好開始了嗎？" data-en="Ready to start?">準備好開始了嗎？</h3>
+                    <p data-tc="從左側選取課題並點擊「生成題目」。" data-en="Select topics from the sidebar and click 'Generate'.">從左側選取課題並點擊「生成題目」。</p>
+                </div>
+
+                <div id="questionWrapper" class="question-wrapper hidden">
+                    <div class="question-header">
+                        <div class="topic-tag" id="activeTopicTag">Topic</div>
+                        <div class="q-actions">
+                            <button id="copyBtn" class="btn-secondary sm"><i class="fas fa-copy"></i></button>
+                            <button id="printBtn" class="btn-secondary sm"><i class="fas fa-print"></i></button>
+                        </div>
+                    </div>
+
+                    <div id="questionContent" class="glass-card question-card">
+                        <!-- Question content will be injected here -->
+                    </div>
+
+                    <div class="action-bar">
+                        <button id="toggleSolutionBtn" class="btn-secondary">
+                            <i class="fas fa-key"></i>
+                            <span data-tc="顯示答案及評分標準" data-en="Show Answer & Marking Scheme">顯示答案及評分標準</span>
+                        </button>
+                        <button id="toggleExplanationBtn" class="btn-secondary">
+                            <i class="fas fa-chalkboard-user"></i>
+                            <span data-tc="顯示教學解釋" data-en="Show Explanation">顯示教學解釋</span>
+                        </button>
+                    </div>
+
+                    <div id="solutionArea" class="glass-card solution-card hidden">
+                        <h4 data-tc="評分標準" data-en="Marking Scheme">評分標準</h4>
+                        <div id="markingScheme" class="content-block"></div>
+                    </div>
+
+                    <div id="explanationArea" class="glass-card explanation-card hidden">
+                        <h4 data-tc="教學解釋" data-en="Pedagogical Explanation">教學解釋</h4>
+                        <div id="pedagogicalExplanation" class="content-block"></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Settings Modal (for API Key) -->
+        <div id="settingsModal" class="modal hidden">
+            <div class="modal-content glass-card">
+                <div class="modal-header">
+                    <h3 data-tc="設定" data-en="Settings">設定</h3>
+                    <button class="close-modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="setting-item">
+                        <label>OpenRouter API Key</label>
+                        <input type="password" id="apiKeyInput" placeholder="Enter your OpenRouter API Key (sk-or-v1-...)">
+                        <p class="hint">API Key is saved locally. Get one at <a href="https://openrouter.ai/keys" target="_blank" style="color: var(--accent-blue);">OpenRouter Settings</a>.</p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button id="saveSettings" class="btn-primary">Save</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notification Toast -->
+        <div id="toast" class="toast hidden"></div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/syllabus.js"></script>
+    <script src="js/ai-service.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
